@@ -1,0 +1,43 @@
+name: Release v0.3.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-v0.3.0.yml
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        run: cargo test --all-targets
+
+      - name: Build release executable
+        run: cargo build --release
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          @"
+          Traz para o Codex as novidades do claude-usage-tray (v0.2.0 e v0.3.0).
+
+          - ritmo semanal no tooltip (ritmo e meta do dia) e ponto colorido no centro do ícone (icon_pace_dot)
+          - página local de gráficos de uso (menu > Ver gráficos de uso, ou --dashboard), lida das sessões do Codex CLI em ~/.codex
+          - custo estimado pelo preço da API da OpenAI, por dia, hora, modelo, projeto e sessão
+          "@ | Set-Content -Encoding UTF8 release-notes.md
+
+          gh release create v0.3.0 `
+            "target/release/codex-usage-tray.exe#codex-usage-tray.exe" `
+            --target $env:GITHUB_SHA `
+            --title "v0.3.0" `
+            --notes-file release-notes.md

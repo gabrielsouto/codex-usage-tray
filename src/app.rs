@@ -1,4 +1,5 @@
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
 use tao::event::{Event, StartCause};
@@ -7,9 +8,9 @@ use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{TrayIcon, TrayIconBuilder};
 
 use crate::config::Config;
-use crate::i18n::tr;
+use crate::i18n::{tr, Lang};
 use crate::state::AppState;
-use crate::{icon, notify, usage};
+use crate::{history, icon, notify, usage};
 
 enum UserEvent {
     Menu(MenuEvent),
@@ -29,11 +30,13 @@ pub fn run() {
 
     let menu = Menu::new();
     let mi_refresh = MenuItem::new(tr(lang, "refresh"), true, None);
+    let mi_dash = MenuItem::new(tr(lang, "open_dashboard"), true, None);
     let mi_page = MenuItem::new(tr(lang, "open_usage"), true, None);
     let mi_cfg = MenuItem::new(tr(lang, "open_config"), true, None);
     let mi_quit = MenuItem::new(tr(lang, "quit"), true, None);
     menu.append_items(&[
         &mi_refresh,
+        &mi_dash,
         &mi_page,
         &mi_cfg,
         &PredefinedMenuItem::separator(),
@@ -54,6 +57,7 @@ pub fn run() {
         });
     }
 
+    let dash_busy = Arc::new(AtomicBool::new(false));
     let mut tray: Option<TrayIcon> = None;
     let mut app = AppState::new(cfg.clone());
 
@@ -65,7 +69,7 @@ pub fn run() {
                     TrayIconBuilder::new()
                         .with_menu(Box::new(menu.clone()))
                         .with_tooltip(tr(lang, "loading"))
-                        .with_icon(icon::make(None, &cfg))
+                        .with_icon(icon::make(None, None, &cfg))
                         .build()
                         .expect("failed to create tray icon"),
                 );
@@ -76,6 +80,8 @@ pub fn run() {
                     *control_flow = ControlFlow::Exit;
                 } else if e.id == mi_refresh.id() {
                     let _ = wake_tx.send(());
+                } else if e.id == mi_dash.id() {
+                    open_dashboard(lang, &dash_busy);
                 } else if e.id == mi_page.id() {
                     let _ = open::that("https://chatgpt.com/codex/settings/usage");
                 } else if e.id == mi_cfg.id() {
@@ -86,7 +92,7 @@ pub fn run() {
                 let out = app.apply(res);
                 if let Some(t) = &tray {
                     let _ = t.set_tooltip(Some(&out.tooltip));
-                    let _ = t.set_icon(Some(icon::make(out.utilization, &cfg)));
+                    let _ = t.set_icon(Some(icon::make(out.utilization, out.pace, &cfg)));
                 }
                 for (title, body) in out.notifications {
                     notify::toast(&title, &body);
@@ -94,5 +100,24 @@ pub fn run() {
             }
             _ => {}
         }
+    });
+}
+
+/// Builds the usage dashboard off the UI thread (the first scan of the
+/// session logs can take a few seconds) and opens it in the browser.
+fn open_dashboard(lang: Lang, busy: &Arc<AtomicBool>) {
+    if busy.swap(true, Ordering::SeqCst) {
+        return; // already building
+    }
+    let busy = Arc::clone(busy);
+    std::thread::spawn(move || {
+        let code = if lang == Lang::Pt { "pt" } else { "en" };
+        match history::write_dashboard(code) {
+            Ok(path) => {
+                let _ = open::that(path);
+            }
+            Err(e) => notify::toast(tr(lang, "dashboard_error"), &e.to_string()),
+        }
+        busy.store(false, Ordering::SeqCst);
     });
 }

@@ -31,6 +31,14 @@ pub fn tr(lang: Lang, key: &str) -> &'static str {
         (En, "unlimited") => "unlimited",
         (Pt, "reset_credits") => "resets disponíveis",
         (En, "reset_credits") => "resets available",
+        (Pt, "pace") => "ritmo",
+        (En, "pace") => "pace",
+        (Pt, "today_target") => "meta",
+        (En, "today_target") => "target",
+        (Pt, "open_dashboard") => "Ver gráficos de uso",
+        (En, "open_dashboard") => "Show usage charts",
+        (Pt, "dashboard_error") => "Não foi possível gerar os gráficos",
+        (En, "dashboard_error") => "Could not build the usage charts",
         _ => "",
     }
 }

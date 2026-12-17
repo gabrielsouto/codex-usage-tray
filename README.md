@@ -1,21 +1,56 @@
 # codex-usage-tray
 
-Ícone na bandeja do Windows (perto do relógio) que mostra o uso das janelas de cota do OpenAI Codex, quanto tempo falta para o reset e, quando disponíveis, créditos e resets acumulados — sem precisar abrir a página de uso toda hora.
+Ícone na bandeja do Windows (perto do relógio) que mostra o uso das janelas de cota do OpenAI Codex, quanto tempo falta para o reset e, quando disponíveis, créditos e resets acumulados — sem precisar abrir a página de uso toda hora. Pelo menu do ícone, abre também uma página local com gráficos do seu uso do Codex CLI.
 
 > Projeto irmão do [claude-usage-tray](https://github.com/gabrielsouto/claude-usage-tray), mas usando a interface suportada do **Codex app-server** em vez de ler/copiar tokens de autenticação.
+
+![Página de gráficos de uso do codex-usage-tray](docs/screenshots/dashboard-light.png)
 
 ## O que ele faz
 
 - Ícone em forma de anel que se preenche conforme o uso: verde → amarelo → vermelho (limiares configuráveis). Cinza indica erro ao consultar o Codex.
+
+  ![Estados do ícone: 34% usado e abaixo do ritmo, 68% e acima do ritmo, 92% e além da meta do dia, erro](docs/screenshots/icon-states.png)
+
+  *Da esquerda para a direita: 34% usado e abaixo do ritmo semanal; 68% e acima do ritmo; 92% e além da meta do dia; erro.*
+
 - Tooltip com cada janela que o Codex realmente retornar, por exemplo:
   - `5h: 34% usado · reseta 20:00 (2h13)`
-  - `7d: 12% usado · reseta 13/08 09:00 (4d14h)`
+  - `7d: 44% usado · reseta 13/08 09:00 (3d13h)`
+  - `ritmo 47% (▼3) · meta 57% (+13)`
+- Ritmo semanal (quando o Codex informa uma janela de 7 dias com horário de reset): a cota semanal dividida igualmente dá ~14,3% por dia. **Ritmo** é quanto você teria usado *até agora* gastando por igual (sobe continuamente, ~0,6 ponto por hora), e o número entre parênteses é a distância até ele (`▼3` = 3 pontos abaixo, `▲6` = 6 acima, `●` = no ritmo). **Meta** é quanto você pode ter usado até o *fim do dia*, e o número entre parênteses é quanto ainda cabe hoje (`+13`) ou quanto você passou (`-2`). Os dias começam no horário do reset semanal (ex.: 09:00 para um reset às 09:00). Um ponto no centro do anel resume: verde = abaixo do ritmo, amarelo = acima do ritmo mas dentro da meta de hoje, vermelho = além da meta de hoje.
 - Não presume que `primary` seja sempre 5h. A identificação é feita por `windowDurationMins`, porque o backend pode retornar apenas a janela semanal em alguns cenários.
-- Mostra saldo de créditos quando o backend o fornece.
+- Mostra saldo de créditos quando o backend o fornece. O tooltip do Windows tem no máximo ~127 caracteres: se tudo não couber, a contagem regressiva da janela semanal é omitida (a data continua) e, em último caso, as linhas extras ficam de fora.
 - Mostra quantidade de rate-limit resets disponíveis quando o backend o fornece.
 - Notificações do Windows ao cruzar limiares de uso e quando uma nova janela começa.
-- Menu (clique direito): atualizar agora, abrir página de uso do Codex, abrir configurações, sair.
+- Menu (clique direito): atualizar agora, ver gráficos de uso, abrir página de uso do Codex, abrir configurações, sair.
+- Gráficos de uso do Codex CLI numa página local (veja abaixo).
 - Português ou inglês, com detecção automática do idioma do Windows.
+
+## Gráficos de uso
+
+Clique com o botão direito no ícone e escolha **Ver gráficos de uso**. O app lê as sessões que o Codex CLI salva em `%USERPROFILE%\.codex\sessions` e `%USERPROFILE%\.codex\archived_sessions` (ou em `%CODEX_HOME%`, se definido), gera a página `%APPDATA%\codex-usage-tray\usage.html` e a abre no navegador. Nada é enviado para fora, e a página funciona offline.
+
+- **Resumo:** custo estimado pelo preço da API da OpenAI, requisições ao modelo, sessões e tokens (saída, entrada sem cache, entrada em cache).
+- **Por dia**, empilhado por modelo, com a opção de ver como tabela.
+- **Por hora do dia**, no horário local.
+- **Por modelo**, **por projeto** (a pasta de trabalho de cada sessão) e as **maiores sessões**.
+- **Filtros** de período (hoje, 7, 30 e 90 dias, tudo), de modelo e de métrica (custo, tokens de saída, todos os tokens). Passe o mouse sobre as barras para ver os detalhes, inclusive os tokens de raciocínio.
+- Segue o tema claro ou escuro do Windows.
+
+![Gráficos por projeto e maiores sessões, no tema escuro](docs/screenshots/dashboard-dark.png)
+
+*As imagens usam dados fictícios.*
+
+O custo é quanto o uso custaria pela API, não o que você paga na assinatura do ChatGPT. Ele usa a tabela de preços em `src/history.rs` (preço padrão, contexto curto); modelos que não estão na tabela aparecem com "sem preço conhecido". Tarefas do Codex na nuvem e o uso no chatgpt.com não aparecem, porque não ficam salvos no computador. A primeira leitura pode levar alguns segundos; depois, o app guarda um cache em `%APPDATA%\codex-usage-tray\history-cache.json` e só relê os arquivos que mudaram.
+
+Para gerar a página sem abrir a bandeja:
+
+```
+codex-usage-tray.exe --dashboard
+```
+
+Com `--no-open`, o app só grava o arquivo, sem abrir o navegador.
 
 ## Como ele obtém os dados
 
@@ -89,6 +124,7 @@ Ele é criado automaticamente na primeira execução.
 | `notify_on_reset` | `true` | Notifica quando o uso cai indicando nova janela |
 | `icon_yellow_at` | `60` | Percentual em que o anel fica amarelo |
 | `icon_red_at` | `85` | Percentual em que o anel fica vermelho |
+| `icon_pace_dot` | `true` | Mostra o ponto de ritmo semanal no centro do ícone |
 | `codex_command` | `"codex"` | Comando ou caminho do Codex CLI |
 
 ## Arquitetura
@@ -97,9 +133,12 @@ Ele é criado automaticamente na primeira execução.
 src/
 ├─ app.rs       bandeja, menu e polling
 ├─ config.rs    configuração local
+├─ dashboard.html página de gráficos (preenchida por history.rs)
+├─ history.rs   leitura das sessões locais do Codex e custo estimado
 ├─ i18n.rs      português/inglês
 ├─ icon.rs      desenho do anel
 ├─ notify.rs    notificações do Windows
+├─ pace.rs      ritmo semanal
 ├─ state.rs     tooltip, limiares e detecção de reset
 └─ usage.rs     cliente JSON-RPC do `codex app-server`
 ```

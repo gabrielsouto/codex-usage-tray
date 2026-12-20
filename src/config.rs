@@ -20,9 +20,7 @@ pub struct Config {
     pub icon_yellow_at: u8,
     /// Tray icon turns red at this percent used.
     pub icon_red_at: u8,
-    /// Draw a dot in the middle of the ring showing the weekly pace:
-    /// green = at or below pace, yellow = above pace but within today's
-    /// target, red = past today's target.
+    /// Show weekly pace inside the ring as a green circle, yellow triangle or red X.
     pub icon_pace_dot: bool,
     /// Codex CLI command or full executable path.
     pub codex_command: String,

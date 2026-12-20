@@ -8,17 +8,18 @@
 
 ## O que ele faz
 
-- Ícone em forma de anel que se preenche conforme o uso: verde → amarelo → vermelho (limiares configuráveis). Cinza indica erro ao consultar o Codex.
+- O anel externo mostra o consumo da janela mais curta disponível (geralmente 5 horas). Ele se preenche conforme o uso e muda de verde para amarelo e depois para vermelho nos limites configurados. Um anel todo cinza indica erro ao consultar o Codex.
+- O símbolo no centro mostra o ritmo semanal. O **círculo verde** indica que o consumo está no ritmo ou abaixo dele. O **triângulo amarelo** indica que o consumo está acima do ritmo, mas ainda dentro da meta do dia. O **X vermelho** indica que o consumo passou da meta. Sem dados de ritmo ou com `icon_pace_dot` desativado, o centro fica vazio e o anel mantém a espessura original.
 
-  ![Estados do ícone: 34% usado e abaixo do ritmo, 68% e acima do ritmo, 92% e além da meta do dia, erro](docs/screenshots/icon-states.png)
+  ![Círculo verde, triângulo amarelo, X vermelho e anel cinza sem símbolo](docs/screenshots/icon-states.png)
 
-  *Da esquerda para a direita: 34% usado e abaixo do ritmo semanal; 68% e acima do ritmo; 92% e além da meta do dia; erro.*
+  *Nos três primeiros exemplos, o anel mostra o mesmo consumo de 52%. Apenas o ritmo semanal muda. O último exemplo mostra um erro de consulta.*
 
 - Tooltip com cada janela que o Codex realmente retornar, por exemplo:
   - `5h: 34% usado · reseta 20:00 (2h13)`
   - `7d: 44% usado · reseta 13/08 09:00 (3d13h)`
   - `ritmo 47% (▼3) · meta 57% (+13)`
-- Ritmo semanal (quando o Codex informa uma janela de 7 dias com horário de reset): a cota semanal dividida igualmente dá ~14,3% por dia. **Ritmo** é quanto você teria usado *até agora* gastando por igual (sobe continuamente, ~0,6 ponto por hora), e o número entre parênteses é a distância até ele (`▼3` = 3 pontos abaixo, `▲6` = 6 acima, `●` = no ritmo). **Meta** é quanto você pode ter usado até o *fim do dia*, e o número entre parênteses é quanto ainda cabe hoje (`+13`) ou quanto você passou (`-2`). Os dias começam no horário do reset semanal (ex.: 09:00 para um reset às 09:00). Um ponto no centro do anel resume: verde = abaixo do ritmo, amarelo = acima do ritmo mas dentro da meta de hoje, vermelho = além da meta de hoje.
+- Quando o Codex informa uma janela de 7 dias com horário de reset, o app distribui a cota semanal em partes iguais de aproximadamente 14,3% por dia. **Ritmo** é quanto você teria usado *até agora* gastando por igual (sobe cerca de 0,6 ponto por hora). O número entre parênteses mostra a diferença (`▼3` = 3 pontos abaixo, `▲6` = 6 acima, `●` = no ritmo). **Meta** é quanto você pode ter usado até o *fim do dia*. O número entre parênteses mostra quanto ainda cabe hoje (`+13`) ou quanto você passou (`-2`). Os dias começam no horário do reset semanal.
 - Não presume que `primary` seja sempre 5h. A identificação é feita por `windowDurationMins`, porque o backend pode retornar apenas a janela semanal em alguns cenários.
 - Mostra saldo de créditos quando o backend o fornece. O tooltip do Windows tem no máximo ~127 caracteres: se tudo não couber, a contagem regressiva da janela semanal é omitida (a data continua) e, em último caso, as linhas extras ficam de fora.
 - Mostra quantidade de rate-limit resets disponíveis quando o backend o fornece.
@@ -124,7 +125,7 @@ Ele é criado automaticamente na primeira execução.
 | `notify_on_reset` | `true` | Notifica quando o uso cai indicando nova janela |
 | `icon_yellow_at` | `60` | Percentual em que o anel fica amarelo |
 | `icon_red_at` | `85` | Percentual em que o anel fica vermelho |
-| `icon_pace_dot` | `true` | Mostra o ponto de ritmo semanal no centro do ícone |
+| `icon_pace_dot` | `true` | Mostra o símbolo de ritmo semanal no centro do ícone |
 | `codex_command` | `"codex"` | Comando ou caminho do Codex CLI |
 
 ## Arquitetura

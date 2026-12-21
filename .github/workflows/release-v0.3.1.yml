@@ -1,0 +1,44 @@
+name: Release v0.3.1
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-v0.3.1.yml
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        run: cargo test --locked --all-targets
+
+      - name: Build release executable
+        run: cargo build --locked --release
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          @"
+          Melhora a legibilidade do indicador de ritmo semanal na bandeja do Windows.
+
+          - Centro maior, com círculo verde (no ritmo), triângulo amarelo (acima do ritmo, dentro da meta) e X vermelho (acima da meta).
+          - Anel externo mais fino quando há um símbolo central, preservando a espessura original quando não há dados de ritmo.
+          - Mantém a configuração icon_pace_dot e os cálculos de ritmo e consumo.
+          - Testes de legibilidade em 16x16 e exemplos atualizados no README.
+          "@ | Set-Content -Encoding UTF8 release-notes.md
+
+          gh release create v0.3.1 `
+            "target/release/codex-usage-tray.exe#codex-usage-tray.exe" `
+            --target $env:GITHUB_SHA `
+            --title "v0.3.1" `
+            --notes-file release-notes.md
